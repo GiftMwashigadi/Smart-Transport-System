@@ -1,0 +1,242 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}My Notes - Smart Transport{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="h3 mb-0">My Notes</h1>
+    <a href="{% url 'dashboard:add_note' %}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i> New Note
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <h5 class="mb-0">All Notes</h5>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <input type="text" id="searchNotes" class="form-control" placeholder="Search notes...">
+                            <button class="btn btn-outline-secondary" type="button" id="searchBtn">
+                                <i class="bi bi-search"></i>
+                            </button>
+                            <button class="btn btn-outline-secondary dropdown-toggle" type="button" 
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-funnel"></i> Filter
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="#" data-filter="all">All Notes</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="#" data-filter="important">Important Only</a></li>
+                                <li><a class="dropdown-item" href="#" data-filter="recent">Recently Updated</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card-body p-0">
+                {% if notes %}
+                    <div class="list-group list-group-flush" id="notesList">
+                        {% for note in notes %}
+                        <div class="list-group-item border-0 note-item" 
+                             data-important="{{ note.is_important|lower }}"
+                             data-updated="{{ note.updated_at|date:'U' }}"
+                             data-title="{{ note.title|lower }}"
+                             data-content="{{ note.content|lower }}">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div class="me-3">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <h5 class="mb-0 me-2">{{ note.title }}</h5>
+                                        {% if note.is_important %}
+                                            <span class="badge bg-warning text-dark">Important</span>
+                                        {% endif %}
+                                    </div>
+                                    <p class="mb-1">{{ note.content|truncatewords:30 }}</p>
+                                    <small class="text-muted">Last updated {{ note.updated_at|timesince }} ago</small>
+                                </div>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'dashboard:edit_note' note.id %}" 
+                                       class="btn btn-sm btn-outline-secondary">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button class="btn btn-sm btn-outline-danger" 
+                                            data-bs-toggle="modal" 
+                                            data-bs-target="#deleteNoteModal{{ note.id }}">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Delete Confirmation Modal -->
+                            <div class="modal fade" id="deleteNoteModal{{ note.id }}" tabindex="-1" 
+                                 aria-labelledby="deleteNoteModalLabel{{ note.id }}" aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="deleteNoteModalLabel{{ note.id }}">
+                                                Delete Note
+                                            </h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>Are you sure you want to delete the note "{{ note.title }}"?</p>
+                                            <div class="alert alert-warning">
+                                                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                                                This action cannot be undone.
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                                            <form method="post" action="{% url 'dashboard:delete_note' note.id %}" class="d-inline">
+                                                {% csrf_token %}
+                                                <button type="submit" class="btn btn-danger">Delete</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-journal-text display-4 text-muted mb-3"></i>
+                        <h5>No notes found</h5>
+                        <p class="text-muted">You haven't created any notes yet. Add your first note to get started!</p>
+                        <a href="{% url 'dashboard:add_note' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Add Note
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+            
+            {% if is_paginated %}
+                <div class="card-footer bg-white">
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center mb-0">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page=1" aria-label="First">
+                                        <span aria-hidden="true">&laquo;&laquo;</span>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}" aria-label="Previous">
+                                        <span aria-hidden="true">&laquo;</span>
+                                    </a>
+                                </li>
+                            {% endif %}
+                            
+                            {% for num in page_obj.paginator.page_range %}
+                                {% if page_obj.number == num %}
+                                    <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                                    <li class="page-item"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.next_page_number }}" aria-label="Next">
+                                        <span aria-hidden="true">&raquo;</span>
+                                    </a>
+                                </li>
+                                <li class="page-item">
+                                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}" aria-label="Last">
+                                        <span aria-hidden="true">&raquo;&raquo;</span>
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Search functionality
+    const searchInput = document.getElementById('searchNotes');
+    const searchBtn = document.getElementById('searchBtn');
+    const noteItems = document.querySelectorAll('.note-item');
+    
+    function filterNotes() {
+        const searchTerm = searchInput.value.toLowerCase();
+        const filterType = document.querySelector('.dropdown-item.active')?.dataset.filter || 'all';
+        
+        noteItems.forEach(item => {
+            const title = item.dataset.title;
+            const content = item.dataset.content;
+            const isImportant = item.dataset.important === 'true';
+            const matchesSearch = title.includes(searchTerm) || content.includes(searchTerm);
+            let matchesFilter = true;
+            
+            // Apply filters
+            if (filterType === 'important' && !isImportant) {
+                matchesFilter = false;
+            } else if (filterType === 'recent') {
+                // Show only notes updated in the last 7 days
+                const updatedAt = parseInt(item.dataset.updated);
+                const oneWeekAgo = Math.floor(Date.now() / 1000) - (7 * 24 * 60 * 60);
+                if (updatedAt < oneWeekAgo) {
+                    matchesFilter = false;
+                }
+            }
+            
+            if (matchesSearch && matchesFilter) {
+                item.style.display = '';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+    }
+    
+    // Search button click
+    searchBtn.addEventListener('click', filterNotes);
+    
+    // Search on Enter key
+    searchInput.addEventListener('keyup', function(event) {
+        if (event.key === 'Enter') {
+            filterNotes();
+        }
+    });
+    
+    // Filter dropdown items
+    document.querySelectorAll('.dropdown-item[data-filter]').forEach(item => {
+        item.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            // Update active state
+            document.querySelectorAll('.dropdown-item[data-filter]').forEach(i => {
+                i.classList.remove('active');
+            });
+            this.classList.add('active');
+            
+            // Update filter button text
+            const filterText = this.textContent;
+            const filterButton = this.closest('.dropdown').querySelector('.dropdown-toggle');
+            filterButton.innerHTML = `<i class="bi bi-funnel"></i> ${filterText}`;
+            
+            // Apply filter
+            filterNotes();
+        });
+    });
+    
+    // Initialize tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+{% endblock %}

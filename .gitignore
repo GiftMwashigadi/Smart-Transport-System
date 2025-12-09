@@ -1,0 +1,40 @@
+# Python & Django
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django migrations (optional, keep if you want them tracked)
+# */migrations/*.py
+*/migrations/__pycache__/
+
+# Virtual environments
+venv/
+.env
+.env.*
+
+# SQLite database
+*.sqlite3
+
+# Logs
+*.log
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Static & media (if collected/generated)
+staticfiles/
+media/
+
+# Coverage / test
+htmlcov/
+.coverage*
+.pytest_cache/
+
+# Node
+node_modules/
+
+# Cache
+*.cache

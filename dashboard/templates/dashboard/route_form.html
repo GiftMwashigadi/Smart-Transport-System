@@ -1,0 +1,108 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.id %}Edit{% else %}Add New{% endif %} Route - Smart Transport{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white">
+                <h4 class="mb-0">{% if form.instance.id %}Edit{% else %}Add New{% endif %} Route</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    
+                    {% if form.errors %}
+                    <div class="alert alert-danger">
+                        <strong>Error!</strong> Please correct the errors below.
+                        <ul class="mb-0 mt-2">
+                            {% for field, errors in form.errors.items %}
+                                {% for error in errors %}
+                                    <li>{{ error }}</li>
+                                {% endfor %}
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label for="{{ form.name.id_for_label }}" class="form-label">
+                            Route Name
+                        </label>
+                        {{ form.name }}
+                        <div class="invalid-feedback">
+                            Please provide a name for this route.
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.start_point.id_for_label }}" class="form-label">
+                                Start Point
+                            </label>
+                            {{ form.start_point }}
+                            <div class="invalid-feedback">
+                                Please provide a starting point.
+                            </div>
+                            <div class="form-text">
+                                E.g., Jomo Kenyatta International Airport (NBO)
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="{{ form.end_point.id_for_label }}" class="form-label">
+                                End Point
+                            </label>
+                            {{ form.end_point }}
+                            <div class="invalid-feedback">
+                                Please provide a destination.
+                            </div>
+                            <div class="form-text">
+                                E.g., Westlands, Nairobi
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 form-check form-switch">
+                        {{ form.is_favorite }}
+                        <label class="form-check-label" for="{{ form.is_favorite.id_for_label }}">
+                            Add to favorites
+                        </label>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="{% if form.instance.id %}{% url 'dashboard:route_detail' form.instance.id %}{% else %}{% url 'dashboard:routes' %}{% endif %}" 
+                           class="btn btn-outline-secondary me-md-2">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save me-1"></i> Save Route
+                        </button>
+                    </div>
+</div>
+{% endblock %} 
+
+{% block extra_js %}
+<script>
+    // Form validation
+    document.addEventListener('DOMContentLoaded', function() {
+        'use strict';
+        
+        // Fetch all the forms we want to apply custom Bootstrap validation styles to
+        const forms = document.querySelectorAll('.needs-validation');
+        
+        // Loop over them and prevent submission
+        Array.from(forms).forEach(form => {
+            form.addEventListener('submit', event => {
+                if (!form.checkValidity()) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                
+                form.classList.add('was-validated');
+            }, false);
+        });
+    });
+</script>
+{% endblock %}

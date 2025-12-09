@@ -1,0 +1,345 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block title %}Dashboard - Smart Transport{% endblock %}
+
+{% block content %}
+<div class="row">
+    <!-- Welcome Card -->
+    <div class="col-12 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-body text-center py-4">
+                <h1 class="display-5 fw-bold">Welcome to Smart Transport</h1>
+                <p class="lead">Your personal travel and lifestyle assistant</p>
+                
+                <div class="mt-3">
+                    <a href="{% url 'dashboard:add_route' %}" class="btn btn-primary btn-lg me-2">
+                        <i class="bi bi-plus-lg me-1"></i> Plan New Route
+                    </a>
+                    <a href="{% url 'dashboard:add_note' %}" class="btn btn-outline-secondary btn-lg">
+                        <i class="bi bi-journal-plus me-1"></i> Add Note
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Stats -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Total Routes</h6>
+                        <h3 class="mb-0">{{ routes|length }}</h3>
+                    </div>
+                    <div class="bg-primary bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-signpost-split text-primary" style="font-size: 1.5rem;"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent">
+                <a href="{% url 'dashboard:routes' %}" class="text-decoration-none small">
+                    View all routes <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Weather Widget -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Current Weather</h6>
+                        {% if weather %}
+                            <div class="d-flex align-items-center">
+                                <div class="display-4 me-2">{{ weather.temperature|floatformat:0 }}°C</div>
+                                <div>
+                                    <div class="h5 mb-0">{{ weather.weather_condition }}</div>
+                                    <small class="text-muted">{{ weather.city }}</small>
+                                </div>
+                            </div>
+                            <div class="mt-2 small">
+                                <span class="me-2">💧 {{ weather.humidity }}%</span>
+                                <span>💨 {{ weather.wind_speed|floatformat:1 }} km/h</span>
+                            </div>
+                        {% else %}
+                            <p class="mb-0 text-muted">Weather data unavailable</p>
+                        {% endif %}
+                    </div>
+                    <div class="bg-warning bg-opacity-10 p-3 rounded">
+                        <i class="bi bi-cloud-sun text-warning" style="font-size: 1.5rem;"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-transparent">
+                <button class="btn btn-sm btn-outline-primary w-100" id="refreshWeather">
+                    <i class="bi bi-arrow-repeat me-1"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Daily Quote -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex flex-column h-100">
+                    <div class="mb-3">
+                        <h6 class="text-muted mb-3">Daily Motivation</h6>
+                        <blockquote class="blockquote mb-0">
+                            <p class="small">"{{ quote.content }}"</p>
+                            <footer class="blockquote-footer mt-2">{{ quote.author }}</footer>
+                        </blockquote>
+                    </div>
+                    <div class="mt-auto">
+                        <button class="btn btn-sm btn-outline-primary w-100" id="refreshQuote">
+                            <i class="bi bi-arrow-repeat me-1"></i> New Quote
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Travel Tip -->
+    <div class="col-md-6 col-lg-3 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body">
+                <div class="d-flex flex-column h-100">
+                    <div>
+                        <h6 class="text-muted mb-3">Travel Tip</h6>
+                        <p class="mb-0">{{ tip }}</p>
+                    </div>
+                    <div class="mt-auto pt-3">
+                        <button class="btn btn-sm btn-outline-secondary w-100" id="newTip">
+                            <i class="bi bi-lightbulb me-1"></i> New Tip
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Routes -->
+    <div class="col-12 col-lg-8 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Recent Routes</h5>
+                <a href="{% url 'dashboard:add_route' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg"></i> Add New
+                </a>
+            </div>
+            <div class="card-body">
+                {% if routes %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Route</th>
+                                    <th>Distance</th>
+                                    <th>Time</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for route in routes %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'dashboard:route_detail' route.id %}" class="text-decoration-none">
+                                                {{ route.name|truncatechars:20 }}
+                                            </a>
+                                            {% if route.is_favorite %}
+                                                <i class="bi bi-star-fill text-warning ms-1"></i>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">
+                                                {{ route.start_point|truncatechars:15 }} 
+                                                <i class="bi bi-arrow-right mx-1"></i> 
+                                                {{ route.end_point|truncatechars:15 }}
+                                            </small>
+                                        </td>
+                                        <td>{{ route.distance|default:"-" }} km</td>
+                                        <td>{{ route.estimated_time|default:"-" }}</td>
+                                        <td class="text-end">
+                                            <div class="btn-group btn-group-sm">
+                                                <a href="{% url 'dashboard:route_detail' route.id %}" 
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <button class="btn btn-sm btn-outline-secondary toggle-favorite" 
+                                                        data-route-id="{{ route.id }}">
+                                                    <i class="bi {% if route.is_favorite %}bi-star-fill text-warning{% else %}bi-star{% endif %}"></i>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-signpost-split display-4 text-muted mb-3"></i>
+                        <p class="text-muted">No routes found. Plan your first route to get started!</p>
+                        <a href="{% url 'dashboard:add_route' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Plan Route
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+            {% if routes|length > 0 %}
+                <div class="card-footer bg-transparent text-end">
+                    <a href="{% url 'dashboard:routes' %}" class="btn btn-sm btn-link">
+                        View All Routes <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <!-- Important Notes -->
+    <div class="col-12 col-lg-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Important Notes</h5>
+                <a href="{% url 'dashboard:add_note' %}" class="btn btn-sm btn-outline-primary">
+                    <i class="bi bi-plus-lg"></i> Add Note
+                </a>
+            </div>
+            <div class="card-body p-0">
+                {% if notes %}
+                    <div class="list-group list-group-flush">
+                        {% for note in notes %}
+                            <div class="list-group-item border-0">
+                                <div class="d-flex justify-content-between align-items-start">
+                                    <div class="me-3">
+                                        <h6 class="mb-1">{{ note.title }}</h6>
+                                        <p class="mb-1 small">{{ note.content|truncatewords:15 }}</p>
+                                        <small class="text-muted">{{ note.updated_at|timesince }} ago</small>
+                                    </div>
+                                    <div class="btn-group btn-group-sm">
+                                        <a href="{% url 'dashboard:edit_note' note.id %}" 
+                                           class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-pencil"></i>
+                                        </a>
+                                        <a href="{% url 'dashboard:delete_note' note.id %}" 
+                                           class="btn btn-sm btn-outline-danger">
+                                            <i class="bi bi-trash"></i>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <i class="bi bi-journal-text display-4 text-muted mb-3"></i>
+                        <p class="text-muted">No important notes yet.</p>
+                        <a href="{% url 'dashboard:add_note' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Add Note
+                        </a>
+                    </div>
+                {% endif %}
+            </div>
+            {% if notes|length > 0 %}
+                <div class="card-footer bg-transparent">
+                    <a href="{% url 'dashboard:notes' %}" class="btn btn-sm btn-link">
+                        View All Notes <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Toggle favorite status
+    document.querySelectorAll('.toggle-favorite').forEach(button => {
+        button.addEventListener('click', function() {
+            const routeId = this.dataset.routeId;
+            const icon = this.querySelector('i');
+            
+            fetch(`/dashboard/route/${routeId}/toggle-favorite/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFTTOKEN': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    if (data.is_favorite) {
+                        icon.classList.remove('bi-star');
+                        icon.classList.add('bi-star-fill', 'text-warning');
+                    } else {
+                        icon.classList.remove('bi-star-fill', 'text-warning');
+                        icon.classList.add('bi-star');
+                    }
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        });
+    });
+    
+    // Refresh quote
+    document.getElementById('refreshQuote')?.addEventListener('click', function() {
+        window.location.reload();
+    });
+    
+    // New tip
+    document.getElementById('newTip')?.addEventListener('click', function() {
+        window.location.reload();
+    });
+    
+    // Refresh weather
+    document.getElementById('refreshWeather')?.addEventListener('click', function() {
+        // In a real app, you would fetch fresh weather data
+        // For now, we'll just reload the page
+        window.location.reload();
+    });
+    
+    // Theme toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const html = document.documentElement;
+    
+    // Check for saved theme preference or use system preference
+    const savedTheme = localStorage.getItem('theme') || 
+                      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    
+    // Apply the saved theme
+    if (savedTheme === 'dark') {
+        html.setAttribute('data-bs-theme', 'dark');
+        themeToggle.checked = true;
+        themeIcon.className = 'bi bi-sun-fill';
+    } else {
+        html.setAttribute('data-bs-theme', 'light');
+        themeToggle.checked = false;
+        themeIcon.className = 'bi bi-moon-fill';
+    }
+    
+    // Toggle theme
+    themeToggle.addEventListener('change', function() {
+        if (this.checked) {
+            html.setAttribute('data-bs-theme', 'dark');
+            themeIcon.className = 'bi bi-sun-fill';
+            localStorage.setItem('theme', 'dark');
+        } else {
+            html.setAttribute('data-bs-theme', 'light');
+            themeIcon.className = 'bi bi-moon-fill';
+            localStorage.setItem('theme', 'light');
+        }
+    });
+});
+</script>
+{% endblock %}
